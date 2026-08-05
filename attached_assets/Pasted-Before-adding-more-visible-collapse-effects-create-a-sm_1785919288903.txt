@@ -1,0 +1,95 @@
+Before adding more visible collapse effects, create a small reusable world-state and decay system for The Last Website.
+
+Do not redesign the website and do not add new story content yet.
+
+The purpose of this task is to prepare the application for game-like mechanics beneath the normal website interface.
+
+Architecture
+
+Create one centralized WorldState for the entire experience.
+
+React components should render the current world state, but individual components should not independently own narrative or decay logic.
+
+Use a lightweight global state solution appropriate for React and TypeScript, preferably Zustand or an equally simple typed store.
+
+Do not build an unnecessarily complex game engine.
+
+World state must track
+current experience phase,
+state of every degradable object,
+object integrity,
+saved and permanently lost objects,
+revealed story fragments,
+completed narrative events,
+timestamps for future decay,
+session persistence.
+Object state model
+
+Support reusable states such as:
+
+stable
+tilted
+detaching
+fallen
+dragging
+restored
+weakening
+lost
+
+Every degradable object should have:
+
+a stable unique ID,
+its current state,
+integrity from 0 to 100,
+its original DOM location,
+whether it can be restored,
+how long restoration lasts,
+its next decay time,
+an optional associated story clue.
+First implementation: Cartography C
+
+Migrate the existing first letter “C” in “Cartography”, located in the Home page hero heading, into this system.
+
+Required sequence:
+
+On a fresh session, the letter begins upright.
+After the existing delay, it tilts and remains damaged.
+Later it should be able to detach and fall onto the first paragraph below the heading.
+Once resting on the paragraph, it should remain visible and draggable.
+The user can drag it back toward its original position in “Cartography”.
+When it enters a forgiving snap zone around its original location, magnetically return it to the exact slot.
+After restoration, keep it slightly damaged rather than perfectly repaired.
+Keep it stable for approximately two minutes.
+After that period, its integrity begins decreasing again and it may fall farther during a later event.
+
+Do not require catching the letter while it is falling.
+The user restores it only after it has landed.
+
+Persistence
+
+Persist meaningful states and timestamps in sessionStorage.
+
+Navigation between pages must not reset the world.
+
+If the user returns to Home:
+
+a tilted letter stays tilted,
+a fallen letter remains where it landed,
+a restored letter remains restored until its recorded decay time,
+completed animations are not replayed.
+Interaction philosophy
+
+Do not display instructions, highlights, tooltips, drag handles, or “drag to restore” text.
+
+The user must discover the interaction naturally.
+
+The world knows the rules. The player does not.
+
+Important constraints
+Preserve all current typography and layout.
+Do not change the existing falling-image interaction yet.
+Do not add more collapsing elements.
+Do not add scores, tutorials, inventory, levels, or status bars.
+Keep the implementation typed, reusable, and easy to extend with later objects.
+
+First explain the proposed state structure and migration plan. Then implement it incrementally and preserve a checkpoint before changing existing behavior.
