@@ -3,6 +3,7 @@ import { MOCK_ENTRIES } from '@/data/mock-data';
 import { Link } from 'wouter';
 
 type ImagePhase = 'normal' | 'falling' | 'returning' | 'restored' | 'gone';
+type CPhase = 'idle' | 'tilted' | 'falling' | 'landed' | 'dragging' | 'snapping' | 'restored';
 
 interface FallingRect {
   left: number;
@@ -57,62 +58,136 @@ export default function Home() {
   const featuredEntry = MOCK_ENTRIES[0];
   const recentEntries = MOCK_ENTRIES.slice(1, 4);
 
-  // --- Letter tilt state (permanent after 6s, persists across navigation) ---
+  // --- Letter tilt + detachment state ---
   const [letterTilted, setLetterTilted] = useState(
     () => sessionStorage.getItem('tlw-c-tilted') === '1'
   );
+  const [cPhase, setCPhase] = useState<CPhase>('idle');
+  const [cPos, setCPos] = useState({ x: 0, y: 0 });
+  const [cFontSize, setCFontSize] = useState('60px');
 
-  // --- Image fall state ---
+  // Refs for "C" letter physics
+  const cLetterRef = useRef<HTMLSpanElement>(null);
+  const excerptRef = useRef<HTMLParagraphElement>(null);
+  const cOriginPos = useRef({ x: 0, y: 0 });  // fixed-coord origin at detach time
+  const cPhaseRef = useRef<CPhase>('idle');
+  cPhaseRef.current = cPhase;
+  const cPosRef = useRef({ x: 0, y: 0 });
+  const cRafRef = useRef<number | undefined>(undefined);
+  const dragOffsetRef = useRef({ x: 0, y: 0 });
+
+  // Sync cPosRef alongside state so pointer handlers always see current position
+  const setTrackedCPos = useCallback((pos: { x: number; y: number }) => {
+    cPosRef.current = pos;
+    setCPos(pos);
+  }, []);
+
+  // --- Image fall state (unchanged) ---
   const [imagePhase, setImagePhase] = useState<ImagePhase>('normal');
   const [showNote, setShowNote] = useState(false);
   const [fallingRect, setFallingRect] = useState<FallingRect | null>(null);
   const [fallingY, setFallingY] = useState(0);
-
-  // Refs to avoid stale closures in RAF loops
   const imageRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<ImagePhase>('normal');
   const velocityRef = useRef(0);
   const currentYRef = useRef(0);
   const rafRef = useRef<number | undefined>(undefined);
-
-  // Keep phaseRef in sync
   phaseRef.current = imagePhase;
 
-  // Gravity fall loop
+  // Image gravity loop (unchanged)
   const startGravity = useCallback(() => {
     velocityRef.current = 0;
     currentYRef.current = 0;
 
     const loop = () => {
       if (phaseRef.current !== 'falling') return;
-
-      // Acceleration: starts slow, builds naturally
       velocityRef.current += 0.22;
       currentYRef.current += velocityRef.current;
       setFallingY(currentYRef.current);
 
-      // Check if it has passed off-screen
       const rect = imageRef.current?.getBoundingClientRect();
       const screenBottom = window.innerHeight;
       if (rect && rect.top + currentYRef.current > screenBottom + 80) {
         setImagePhase('gone');
         return;
       }
-
       rafRef.current = requestAnimationFrame(loop);
     };
 
     rafRef.current = requestAnimationFrame(loop);
   }, []);
 
-  useEffect(() => {
-    // 6 seconds: permanently tilt the "C" in Cartography (skip if already damaged)
-    const glitchTimer = !sessionStorage.getItem('tlw-c-tilted') ? setTimeout(() => {
-      sessionStorage.setItem('tlw-c-tilted', '1');
-      setLetterTilted(true);
-    }, 6000) : undefined;
+  // "C" gravity loop — falls until it lands on the excerpt paragraph, then bounces to rest
+  const startCFall = useCallback(() => {
+    if (!cLetterRef.current || !excerptRef.current) return;
 
-    // 9 seconds: the image detaches
+    const originRect = cLetterRef.current.getBoundingClientRect();
+    const excerptRect = excerptRef.current.getBoundingClientRect();
+    const computedStyle = window.getComputedStyle(cLetterRef.current);
+
+    setCFontSize(computedStyle.fontSize);
+
+    const startX = originRect.left;
+    const startY = originRect.top;
+    // Letter's bottom should just touch the top of the paragraph, +8px overlap for weight
+    const targetY = excerptRect.top - originRect.height + 8;
+
+    cOriginPos.current = { x: startX, y: startY };
+    setTrackedCPos({ x: startX, y: startY });
+    cPhaseRef.current = 'falling';
+    setCPhase('falling');
+
+    let vel = 0;
+    let currentY = startY;
+    let currentX = startX;
+
+    const loop = () => {
+      if (cPhaseRef.current !== 'falling') return;
+
+      vel += 0.38;
+      currentY += vel;
+      // Very slight rightward drift — the 75° tilt gives it lateral bias
+      currentX += vel * 0.025;
+
+      if (currentY >= targetY) {
+        // Bounce with damping — physical weight, not rubber
+        currentY = targetY;
+        vel = -vel * 0.20;
+
+        if (Math.abs(vel) < 0.6) {
+          // Settled
+          setTrackedCPos({ x: currentX, y: targetY });
+          cPhaseRef.current = 'landed';
+          setCPhase('landed');
+          return;
+        }
+      }
+
+      setTrackedCPos({ x: currentX, y: currentY });
+      cRafRef.current = requestAnimationFrame(loop);
+    };
+
+    cRafRef.current = requestAnimationFrame(loop);
+  }, [setTrackedCPos]);
+
+  useEffect(() => {
+    const alreadyTilted = sessionStorage.getItem('tlw-c-tilted') === '1';
+
+    // 6s: tilt (skip if already damaged from a previous visit this session)
+    const glitchTimer = !alreadyTilted
+      ? setTimeout(() => {
+          sessionStorage.setItem('tlw-c-tilted', '1');
+          setLetterTilted(true);
+        }, 6000)
+      : undefined;
+
+    // "C" detaches 500ms after tilt completes, or 400ms after mount if already tilted
+    const cFallDelay = alreadyTilted ? 400 : 6500;
+    const cFallTimer = setTimeout(() => {
+      startCFall();
+    }, cFallDelay);
+
+    // 9 seconds: the archival image detaches (unchanged)
     const fallTimer = setTimeout(() => {
       if (!imageRef.current) return;
       const rect = imageRef.current.getBoundingClientRect();
@@ -124,32 +199,31 @@ export default function Home() {
       });
       setFallingY(0);
       setImagePhase('falling');
-      // startGravity runs in next tick so state has flushed
       requestAnimationFrame(() => startGravity());
     }, 9000);
 
     return () => {
       clearTimeout(glitchTimer);
+      clearTimeout(cFallTimer);
       clearTimeout(fallTimer);
       if (rafRef.current !== undefined) cancelAnimationFrame(rafRef.current);
+      if (cRafRef.current !== undefined) cancelAnimationFrame(cRafRef.current);
     };
-  }, [startGravity]);
+  }, [startGravity, startCFall]);
 
+  // Image click-to-return (unchanged)
   const handleFallingClick = useCallback(() => {
     if (phaseRef.current !== 'falling') return;
-
-    // Stop the fall loop immediately
     if (rafRef.current !== undefined) cancelAnimationFrame(rafRef.current);
     setImagePhase('returning');
 
     const capturedY = currentYRef.current;
-    const duration = 1100; // ms — measured, deliberate
+    const duration = 1100;
     const startTime = performance.now();
 
     const returnLoop = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(elapsed / duration, 1);
-      // Ease-out cubic — decelerates smoothly to rest
       const eased = 1 - Math.pow(1 - t, 3);
       currentYRef.current = capturedY * (1 - eased);
       setFallingY(currentYRef.current);
@@ -167,12 +241,69 @@ export default function Home() {
     rafRef.current = requestAnimationFrame(returnLoop);
   }, []);
 
-  // Original image is visible only in 'normal' and 'restored' states
-  const originalVisible = imagePhase === 'normal' || imagePhase === 'restored';
+  // --- "C" drag handlers ---
 
-  // Falling clone transform: slight rotation and rightward drift as it falls — physical, not theatrical
+  const handleCPointerDown = useCallback((e: React.PointerEvent<HTMLSpanElement>) => {
+    if (cPhaseRef.current !== 'landed') return;
+    e.preventDefault();
+    dragOffsetRef.current = {
+      x: e.clientX - cPosRef.current.x,
+      y: e.clientY - cPosRef.current.y,
+    };
+    cPhaseRef.current = 'dragging';
+    setCPhase('dragging');
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  }, []);
+
+  const handleCPointerMove = useCallback((e: React.PointerEvent<HTMLSpanElement>) => {
+    if (cPhaseRef.current !== 'dragging') return;
+    setTrackedCPos({
+      x: e.clientX - dragOffsetRef.current.x,
+      y: e.clientY - dragOffsetRef.current.y,
+    });
+  }, [setTrackedCPos]);
+
+  const handleCPointerUp = useCallback((_e: React.PointerEvent<HTMLSpanElement>) => {
+    if (cPhaseRef.current !== 'dragging') return;
+
+    const dist = Math.hypot(
+      cPosRef.current.x - cOriginPos.current.x,
+      cPosRef.current.y - cOriginPos.current.y,
+    );
+
+    if (dist < 80) {
+      // Close enough — snap home
+      setTrackedCPos(cOriginPos.current);
+      cPhaseRef.current = 'snapping';
+      setCPhase('snapping');
+    } else {
+      cPhaseRef.current = 'landed';
+      setCPhase('landed');
+    }
+  }, [setTrackedCPos]);
+
+  // Called once per transitioning property; guard to act only on 'transform'
+  const handleSnapComplete = useCallback((e: React.TransitionEvent<HTMLSpanElement>) => {
+    if (e.propertyName !== 'transform') return;
+    if (cPhaseRef.current !== 'snapping') return;
+    // Restore the heading "C" — fully healed, no tilt
+    cPhaseRef.current = 'restored';
+    setCPhase('restored');
+    setLetterTilted(false);
+    sessionStorage.removeItem('tlw-c-tilted');
+  }, []);
+
+  // Derived render flags
+  const originalImageVisible = imagePhase === 'normal' || imagePhase === 'restored';
   const fallingRotation = Math.min(fallingY * 0.012, 2.2);
   const fallingDrift = Math.min(fallingY * 0.035, 22);
+
+  // "C" is flying (hidden from heading) while airborne, landed, or dragging
+  const cIsFlying =
+    cPhase === 'falling' ||
+    cPhase === 'landed' ||
+    cPhase === 'dragging' ||
+    cPhase === 'snapping';
 
   return (
     <div className="animate-in fade-in duration-1000" data-testid="page-home">
@@ -193,14 +324,24 @@ export default function Home() {
               style={{ color: 'hsl(var(--foreground))' }}
               data-testid="featured-title"
             >
-              {/* Split around the glitched letter "C" in "Cartography" */}
+              {/* "C" span — invisible while airborne but still occupies layout space */}
               The{' '}
               <span
+                ref={cLetterRef}
                 style={{
                   display: 'inline-block',
                   transformOrigin: 'center bottom',
-                  transform: letterTilted ? 'rotate(75deg)' : 'rotate(0deg)',
-                  transition: 'transform 300ms ease-out',
+                  // Tilted while damaged; rotates back to 0 on restore
+                  transform:
+                    letterTilted && !cIsFlying && cPhase !== 'restored'
+                      ? 'rotate(75deg)'
+                      : 'rotate(0deg)',
+                  transition:
+                    cPhase === 'restored'
+                      ? 'transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      : 'transform 300ms ease-out',
+                  // Hidden while airborne — preserves layout so "artography" doesn't shift
+                  visibility: cIsFlying ? 'hidden' : 'visible',
                 }}
               >
                 C
@@ -209,6 +350,7 @@ export default function Home() {
             </h2>
           </Link>
           <p
+            ref={excerptRef}
             className="text-lg md:text-xl leading-relaxed font-serif mb-8"
             style={{ color: 'hsl(var(--foreground) / 0.8)' }}
             data-testid="featured-excerpt"
@@ -260,7 +402,7 @@ export default function Home() {
                     ref={imageRef}
                     style={{
                       height: '112px',
-                      opacity: originalVisible ? 1 : 0,
+                      opacity: originalImageVisible ? 1 : 0,
                       transition: 'none',
                     }}
                     data-testid="archival-image-slot"
@@ -320,7 +462,59 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Falling image clone — fixed position, exists only while airborne */}
+      {/* ── Detached "C" — fixed clone, airborne / resting / draggable ────────── */}
+      {cIsFlying && (
+        <span
+          onPointerDown={handleCPointerDown}
+          onPointerMove={handleCPointerMove}
+          onPointerUp={handleCPointerUp}
+          onPointerCancel={handleCPointerUp}
+          onTransitionEnd={handleSnapComplete}
+          style={{
+            position: 'fixed',
+            left: cPos.x,
+            top: cPos.y,
+            fontFamily: '"Cormorant Garamond", Georgia, serif',
+            fontSize: cFontSize,
+            lineHeight: 1.1,
+            fontWeight: 300,
+            color: 'hsl(var(--foreground))',
+            display: 'inline-block',
+            transformOrigin: 'center bottom',
+            // Stays at 75° while airborne/landed/dragging; straightens on snap
+            transform: cPhase === 'snapping' ? 'rotate(0deg)' : 'rotate(75deg)',
+            // CSS transition active only during snap — handles left, top, and rotation together
+            transition:
+              cPhase === 'snapping'
+                ? [
+                    'left 580ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    'top 580ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    'transform 580ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  ].join(', ')
+                : 'none',
+            cursor:
+              cPhase === 'landed'
+                ? 'grab'
+                : cPhase === 'dragging'
+                ? 'grabbing'
+                : 'default',
+            zIndex: 9998,
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            pointerEvents:
+              cPhase === 'landed' || cPhase === 'dragging' ? 'auto' : 'none',
+            // Subtle shadow when resting — gives it physical presence on the text
+            textShadow:
+              cPhase === 'landed' || cPhase === 'dragging'
+                ? '0 3px 10px rgba(0,0,0,0.13), 0 1px 3px rgba(0,0,0,0.08)'
+                : 'none',
+          }}
+        >
+          C
+        </span>
+      )}
+
+      {/* ── Falling archival image clone (unchanged) ───────────────────────── */}
       {fallingRect && (imagePhase === 'falling' || imagePhase === 'returning') && (
         <div
           onClick={imagePhase === 'falling' ? handleFallingClick : undefined}
@@ -335,10 +529,10 @@ export default function Home() {
             pointerEvents: imagePhase === 'falling' ? 'auto' : 'none',
             transform: `rotate(${imagePhase === 'returning' ? 0 : fallingRotation}deg) translateX(${imagePhase === 'returning' ? 0 : fallingDrift}px)`,
             transition: imagePhase === 'returning' ? 'transform 0.3s ease-out' : 'none',
-            // Faint shadow grows as it falls — depth cue
-            boxShadow: imagePhase === 'falling'
-              ? `0 ${Math.min(fallingY * 0.08, 12)}px ${Math.min(fallingY * 0.2, 30)}px rgba(0,0,0,${Math.min(fallingY * 0.001, 0.12)})`
-              : 'none',
+            boxShadow:
+              imagePhase === 'falling'
+                ? `0 ${Math.min(fallingY * 0.08, 12)}px ${Math.min(fallingY * 0.2, 30)}px rgba(0,0,0,${Math.min(fallingY * 0.001, 0.12)})`
+                : 'none',
           }}
           data-testid="falling-image"
         >
