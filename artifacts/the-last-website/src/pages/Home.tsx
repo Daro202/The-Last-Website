@@ -196,8 +196,7 @@ export default function Home() {
               <span
                 style={{
                   display: 'inline-block',
-                  transform: glitchActive ? 'translate(2px, -1.5px)' : 'translate(0, 0)',
-                  transition: glitchActive ? 'none' : 'transform 0.06s ease-out',
+                  animation: glitchActive ? 'tlw-glitch-rotate 160ms ease-in-out forwards' : 'none',
                 }}
               >
                 C
