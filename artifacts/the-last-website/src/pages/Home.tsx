@@ -57,8 +57,10 @@ export default function Home() {
   const featuredEntry = MOCK_ENTRIES[0];
   const recentEntries = MOCK_ENTRIES.slice(1, 4);
 
-  // --- Letter tilt state (permanent after 6s) ---
-  const [letterTilted, setLetterTilted] = useState(false);
+  // --- Letter tilt state (permanent after 6s, persists across navigation) ---
+  const [letterTilted, setLetterTilted] = useState(
+    () => sessionStorage.getItem('tlw-c-tilted') === '1'
+  );
 
   // --- Image fall state ---
   const [imagePhase, setImagePhase] = useState<ImagePhase>('normal');
@@ -104,10 +106,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // 6 seconds: permanently tilt the "C" in Cartography
-    const glitchTimer = setTimeout(() => {
+    // 6 seconds: permanently tilt the "C" in Cartography (skip if already damaged)
+    const glitchTimer = !sessionStorage.getItem('tlw-c-tilted') ? setTimeout(() => {
+      sessionStorage.setItem('tlw-c-tilted', '1');
       setLetterTilted(true);
-    }, 6000);
+    }, 6000) : undefined;
 
     // 9 seconds: the image detaches
     const fallTimer = setTimeout(() => {
