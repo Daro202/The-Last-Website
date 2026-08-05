@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "The Last Website"
+description = "An interactive narrative web experience disguised as a premium editorial/institutional site. Visitors discover what feels like an abandoned digital archive that has quietly existed for years — no onboarding, no game mechanics, just atmosphere and mystery. Aesthetically draws from high-end museum sites and cultural foundations."
+version = "1.0.0"
+id = "artifacts/the-last-website"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22921
+
+[services.development]
+run = "pnpm --filter @workspace/the-last-website run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/the-last-website", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/the-last-website/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22921"
+BASE_PATH = "/"
