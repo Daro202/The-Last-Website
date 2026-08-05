@@ -15,6 +15,7 @@ import Archive from '@/pages/Archive';
 import About from '@/pages/About';
 import Correspondence from '@/pages/Correspondence';
 import FieldNotes from '@/pages/FieldNotes';
+import IceMeltTest from '@/pages/IceMeltTest';
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ function AnimatedRoutes() {
           <Route path="/about" component={About} />
           <Route path="/correspondence" component={Correspondence} />
           <Route path="/field-notes" component={FieldNotes} />
+          <Route path="/ice-melt-test" component={IceMeltTest} />
           <Route component={NotFound} />
         </Switch>
       </motion.div>

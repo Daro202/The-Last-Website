@@ -1,0 +1,4 @@
+- [GSAP installation](gsap-install.md) — gsap was not pre-installed; add to pnpm-workspace.yaml catalog then `pnpm add gsap --filter @workspace/<artifact>`.
+- [SVG clipPath coordinate space](svg-clippath-coords.md) — SVG clipPathUnits defaults to userSpaceOnUse; clip rect coordinates must be in the SVG's global coordinate space, not the group's local transform space.
+- [Page transition transforms break fixed gameplay](page-transition-transforms.md) — animated y/x/scale on a route wrapper creates a new containing block for position:fixed children, breaking getBoundingClientRect-based gameplay. Use opacity-only page transitions.
+- [Lenis smooth scroll + pnpm catalog](lenis-install.md) — Lenis added to workspace catalog; pnpm install --force needed after catalog add to create symlinks correctly.

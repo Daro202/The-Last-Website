@@ -75,7 +75,8 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "zustand": "catalog:",
-    "lenis": "catalog:"
+    "gsap": "catalog:",
+    "lenis": "catalog:",
+    "zustand": "catalog:"
   }
 }
