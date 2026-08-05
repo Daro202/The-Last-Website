@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import { staggerContainer, staggerChild, VIEWPORT_ONCE } from '@/lib/animations';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -137,7 +139,6 @@ function CityStreet() {
 
       {/* Building A — left, tallest */}
       <rect x="0"   y="38"  width="138" height="230" fill="#1c1a16"/>
-      {/* Windows A — deterministic pattern */}
       {([
         [10,60],[42,60],[80,60],[112,60],
         [10,90],[80,90],[112,90],
@@ -290,55 +291,66 @@ function HiddenSymbols({ visible }: { visible: boolean }) {
       >
         {/* Symbol 1 — top-left: broken bracket with internal tick */}
         <g transform="translate(38, 44)" opacity="0.2" stroke="hsl(var(--foreground))" strokeWidth="1.2" fill="none">
-          {/* Outer broken square — bottom side missing */}
           <polyline points="0,28 0,0 32,0 32,28"/>
-          {/* Internal horizontal divider */}
           <line x1="6" y1="14" x2="26" y2="14"/>
-          {/* Tick mark top-center */}
           <line x1="16" y1="0" x2="16" y2="-7"/>
           <line x1="12" y1="-7" x2="20" y2="-7"/>
         </g>
 
         {/* Symbol 2 — centre: angular circuit trace with junction node */}
         <g transform="translate(236, 108)" opacity="0.18" stroke="hsl(var(--foreground))" strokeWidth="1.2" fill="none">
-          {/* L-shaped trace */}
           <polyline points="0,0 22,0 22,16 44,16"/>
-          {/* Junction circle */}
           <circle cx="22" cy="8" r="3.5"/>
-          {/* Branch going down at junction */}
           <line x1="22" y1="11.5" x2="22" y2="24"/>
-          {/* Terminal pad */}
           <rect x="18" y="24" width="8" height="5"/>
         </g>
 
         {/* Symbol 3 — bottom-left: partial radial mark */}
         <g transform="translate(68, 204)" opacity="0.17" stroke="hsl(var(--foreground))" strokeWidth="1.2" fill="none">
-          {/* Outer ring — partial arc (270°, gap at top-left) */}
           <path d="M 18 0 A 18 18 0 1 1 0 18"/>
-          {/* Cross hair */}
           <line x1="18" y1="4" x2="18" y2="32"/>
           <line x1="4"  y1="18" x2="32" y2="18"/>
-          {/* Inner dot */}
           <circle cx="18" cy="18" r="2.5" fill="hsl(var(--foreground))" stroke="none"/>
         </g>
 
         {/* Symbol 4 — right: three-row status register with gap on last row */}
         <g transform="translate(388, 52)" opacity="0.19" stroke="hsl(var(--foreground))" strokeWidth="1.2" fill="none">
-          {/* Row 1 — full */}
           <rect x="0" y="0"  width="38" height="8"/>
           <rect x="6" y="2"  width="6"  height="4" fill="hsl(var(--foreground))" stroke="none"/>
           <rect x="16" y="2" width="6"  height="4" fill="hsl(var(--foreground))" stroke="none"/>
-          {/* Row 2 — partial fill */}
           <rect x="0" y="13" width="38" height="8"/>
           <rect x="6" y="15" width="6"  height="4" fill="hsl(var(--foreground))" stroke="none"/>
-          {/* Row 3 — broken, right half missing */}
           <rect x="0" y="26" width="18" height="8"/>
-          {/* Trailing connector */}
           <line x1="18" y1="30" x2="28" y2="30"/>
           <line x1="28" y1="26" x2="28" y2="34"/>
         </g>
       </svg>
     </div>
+  );
+}
+
+// ─── Observation section wrapper (scroll reveal) ─────────────────────────────
+
+function ObservationSection({
+  children,
+  testId,
+  className,
+}: {
+  children: React.ReactNode;
+  testId: string;
+  className?: string;
+}) {
+  return (
+    <motion.section
+      data-testid={testId}
+      className={className}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={VIEWPORT_ONCE}
+      transition={{ duration: 0.88, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.section>
   );
 }
 
@@ -388,11 +400,11 @@ export default function FieldNotes() {
       // Ease: very slow start (quadratic), then linear push, brief deceleration at end
       let ease: number;
       if (raw < 0.55) {
-        ease = (raw / 0.55) * (raw / 0.55) * 0.35;          // slow quadratic phase → 0.35
+        ease = (raw / 0.55) * (raw / 0.55) * 0.35;
       } else if (raw < 0.85) {
-        ease = 0.35 + ((raw - 0.55) / 0.30) * 0.55;         // linear pull → 0.90
+        ease = 0.35 + ((raw - 0.55) / 0.30) * 0.55;
       } else {
-        ease = 0.90 + ((raw - 0.85) / 0.15) * 0.10;         // ease-out landing → 1.0
+        ease = 0.90 + ((raw - 0.85) / 0.15) * 0.10;
       }
 
       setPeel({ rotate: ease * SETTLE_ROT, dy: ease * SETTLE_Y });
@@ -450,7 +462,6 @@ export default function FieldNotes() {
       posRef.current.y - originPos.y,
     );
     if (dist < SNAP_ZONE) {
-      // Magnetic snap — update position and enable CSS transition simultaneously
       setTrackedPos(originPos);
       phaseRef.current = 'snapping';
       setPhase('snapping');
@@ -497,48 +508,93 @@ export default function FieldNotes() {
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="animate-in fade-in duration-1000 max-w-4xl" data-testid="page-field-notes">
+    <div className="max-w-4xl" data-testid="page-field-notes">
 
-      {/* Page header */}
-      <header className="mb-24 md:mb-32">
-        <p
-          className="font-sans text-xs tracking-widest uppercase mb-5"
-          style={{ color: 'hsl(var(--muted-foreground))' }}
+      {/* ── Page header ─────────────────────────────────────────────────────── */}
+      <motion.header
+        className="mb-24 md:mb-32"
+        initial="hidden"
+        animate="visible"
+        variants={staggerContainer}
+      >
+        <motion.p
+          variants={staggerChild}
+          className="font-sans uppercase mb-5"
+          style={{
+            fontSize: '0.625rem',
+            letterSpacing: '0.22em',
+            color: 'hsl(var(--muted-foreground) / 0.7)',
+          }}
         >
-          Vol. XIV — Supplementary Record
-        </p>
-        <h1
-          className="text-4xl md:text-5xl font-serif mb-8"
-          style={{ color: 'hsl(var(--foreground))' }}
+          Vol.&#8202;XIV — Supplementary Record
+        </motion.p>
+        <motion.h1
+          variants={staggerChild}
           data-testid="field-notes-title"
+          style={{
+            fontFamily: '"Cormorant Garamond", Georgia, serif',
+            fontSize: 'clamp(2.6rem, 5vw, 5.5rem)',
+            fontWeight: 400,
+            lineHeight: 1.05,
+            letterSpacing: '-0.02em',
+            color: 'hsl(var(--foreground))',
+            fontFeatureSettings: '"liga" 1, "kern" 1',
+            fontOpticalSizing: 'auto',
+            marginBottom: '1.5rem',
+          }}
         >
           Field Notes
-        </h1>
-        <p
-          className="font-sans text-sm leading-relaxed max-w-lg"
-          style={{ color: 'hsl(var(--muted-foreground))' }}
+        </motion.h1>
+        <motion.p
+          variants={staggerChild}
+          style={{
+            fontFamily: 'var(--app-font-sans)',
+            fontSize: '0.875rem',
+            lineHeight: 1.75,
+            color: 'hsl(var(--muted-foreground))',
+            maxWidth: '26rem',
+          }}
         >
-          Personal observations, compiled without announced intention.<br/>
+          Personal observations, compiled without announced intention.<br />
           2009–present. Selection incomplete.
-        </p>
-        <div
+        </motion.p>
+        <motion.div
+          variants={staggerChild}
           className="mt-10"
-          style={{ height: '1px', backgroundColor: 'hsl(var(--border) / 0.4)' }}
+          style={{ height: '1px', backgroundColor: 'hsl(var(--border) / 0.35)' }}
         />
-      </header>
+      </motion.header>
 
       {/* ── Observation 14 — the interactive one ─────────────────────────── */}
-      <section className="mb-40" data-testid="observation-14">
+      {/* NOTE: Pure opacity reveal only — no y-transform — to preserve slot
+          getBoundingClientRect() accuracy for the peel mechanic. */}
+      <motion.section
+        className="mb-44"
+        data-testid="observation-14"
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={VIEWPORT_ONCE}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      >
         <div className="mb-8 flex items-baseline gap-6">
           <span
-            className="font-sans text-xs tracking-widest uppercase"
-            style={{ color: 'hsl(var(--muted-foreground))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.625rem',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'hsl(var(--muted-foreground))',
+            }}
           >
             Observation 14
           </span>
           <span
-            className="font-sans text-xs"
-            style={{ color: 'hsl(var(--border))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.7rem',
+              color: 'hsl(var(--border))',
+              fontVariantNumeric: 'tabular-nums',
+            }}
           >
             November 2017
           </span>
@@ -569,39 +625,65 @@ export default function FieldNotes() {
 
         <div className="max-w-xl">
           <h2
-            className="text-2xl font-serif mb-4"
-            style={{ color: 'hsl(var(--foreground))' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: 'clamp(1.3rem, 2.2vw, 1.85rem)',
+              fontWeight: 400,
+              lineHeight: 1.2,
+              letterSpacing: '-0.01em',
+              color: 'hsl(var(--foreground))',
+              marginBottom: '1rem',
+              fontFeatureSettings: '"liga" 1, "kern" 1',
+            }}
           >
             Peripheral Office, late afternoon
           </h2>
           <p
-            className="font-serif text-base leading-relaxed mb-3"
-            style={{ color: 'hsl(var(--foreground) / 0.75)' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: '1.05rem',
+              lineHeight: 1.75,
+              color: 'hsl(var(--foreground) / 0.72)',
+              marginBottom: '0.75rem',
+            }}
           >
             The workspace was cleared without announcement. The chair remained at an angle
             consistent with interrupted work. Whatever was pending is no longer pending.
           </p>
           <p
-            className="font-sans text-xs tracking-wider"
-            style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.65rem',
+              letterSpacing: '0.14em',
+              color: 'hsl(var(--muted-foreground) / 0.6)',
+            }}
           >
             Ref: FN-14-A &nbsp;·&nbsp; Unidentified building, peripheral district
           </p>
         </div>
-      </section>
+      </motion.section>
 
-      {/* ── Observation 27 — static ───────────────────────────────────────── */}
-      <section className="mb-40" data-testid="observation-27">
+      {/* ── Observation 27 ────────────────────────────────────────────────── */}
+      <ObservationSection className="mb-44" testId="observation-27">
         <div className="mb-8 flex items-baseline gap-6">
           <span
-            className="font-sans text-xs tracking-widest uppercase"
-            style={{ color: 'hsl(var(--muted-foreground))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.625rem',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'hsl(var(--muted-foreground))',
+            }}
           >
             Observation 27
           </span>
           <span
-            className="font-sans text-xs"
-            style={{ color: 'hsl(var(--border))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.7rem',
+              color: 'hsl(var(--border))',
+              fontVariantNumeric: 'tabular-nums',
+            }}
           >
             February 2019
           </span>
@@ -609,46 +691,72 @@ export default function FieldNotes() {
 
         <div
           className="mb-8"
-          style={{ border: '1px solid hsl(var(--border) / 0.5)' }}
+          style={{ border: '1px solid hsl(var(--border) / 0.45)' }}
         >
           <CityStreet />
         </div>
 
         <div className="max-w-xl">
           <h2
-            className="text-2xl font-serif mb-4"
-            style={{ color: 'hsl(var(--foreground))' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: 'clamp(1.3rem, 2.2vw, 1.85rem)',
+              fontWeight: 400,
+              lineHeight: 1.2,
+              letterSpacing: '-0.01em',
+              color: 'hsl(var(--foreground))',
+              marginBottom: '1rem',
+              fontFeatureSettings: '"liga" 1, "kern" 1',
+            }}
           >
             Junction Street, winter
           </h2>
           <p
-            className="font-serif text-base leading-relaxed mb-3"
-            style={{ color: 'hsl(var(--foreground) / 0.75)' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: '1.05rem',
+              lineHeight: 1.75,
+              color: 'hsl(var(--foreground) / 0.72)',
+              marginBottom: '0.75rem',
+            }}
           >
             The street had not been empty, technically. There were signs of recent passage —
             the lamp still on, the windows still lit. The geometry of absence takes many forms.
           </p>
           <p
-            className="font-sans text-xs tracking-wider"
-            style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.65rem',
+              letterSpacing: '0.14em',
+              color: 'hsl(var(--muted-foreground) / 0.6)',
+            }}
           >
             Ref: FN-27-B &nbsp;·&nbsp; Unnamed junction, urban grid sector 7-C
           </p>
         </div>
-      </section>
+      </ObservationSection>
 
-      {/* ── Observation 41 — static ───────────────────────────────────────── */}
-      <section className="mb-24" data-testid="observation-41">
+      {/* ── Observation 41 ────────────────────────────────────────────────── */}
+      <ObservationSection className="mb-24" testId="observation-41">
         <div className="mb-8 flex items-baseline gap-6">
           <span
-            className="font-sans text-xs tracking-widest uppercase"
-            style={{ color: 'hsl(var(--muted-foreground))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.625rem',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'hsl(var(--muted-foreground))',
+            }}
           >
             Observation 41
           </span>
           <span
-            className="font-sans text-xs"
-            style={{ color: 'hsl(var(--border))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.7rem',
+              color: 'hsl(var(--border))',
+              fontVariantNumeric: 'tabular-nums',
+            }}
           >
             October 2021
           </span>
@@ -656,33 +764,50 @@ export default function FieldNotes() {
 
         <div
           className="mb-8"
-          style={{ border: '1px solid hsl(var(--border) / 0.5)' }}
+          style={{ border: '1px solid hsl(var(--border) / 0.45)' }}
         >
           <OldBus />
         </div>
 
         <div className="max-w-xl">
           <h2
-            className="text-2xl font-serif mb-4"
-            style={{ color: 'hsl(var(--foreground))' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: 'clamp(1.3rem, 2.2vw, 1.85rem)',
+              fontWeight: 400,
+              lineHeight: 1.2,
+              letterSpacing: '-0.01em',
+              color: 'hsl(var(--foreground))',
+              marginBottom: '1rem',
+              fontFeatureSettings: '"liga" 1, "kern" 1',
+            }}
           >
             Route 7, end of service
           </h2>
           <p
-            className="font-serif text-base leading-relaxed mb-3"
-            style={{ color: 'hsl(var(--foreground) / 0.75)' }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: '1.05rem',
+              lineHeight: 1.75,
+              color: 'hsl(var(--foreground) / 0.72)',
+              marginBottom: '0.75rem',
+            }}
           >
             Last recorded service. The schedule was maintained through the official
             decommissioning date. No announcement was made to the route's remaining users.
           </p>
           <p
-            className="font-sans text-xs tracking-wider"
-            style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.65rem',
+              letterSpacing: '0.14em',
+              color: 'hsl(var(--muted-foreground) / 0.6)',
+            }}
           >
             Ref: FN-41-C &nbsp;·&nbsp; Route 7, final designated stop
           </p>
         </div>
-      </section>
+      </ObservationSection>
 
       {/* ── Detached photograph clone — fixed, follows pointer ───────────── */}
       {isDetached && (
@@ -705,7 +830,6 @@ export default function FieldNotes() {
               phase === 'settled'   ? 'grab'    :
               phase === 'dragging'  ? 'grabbing' : 'default',
             pointerEvents: phase === 'settled' || phase === 'dragging' ? 'auto' : 'none',
-            // Drop shadow grows during descent, settles to a resting shadow
             boxShadow:
               phase === 'settled' || phase === 'dragging'
                 ? '0 8px 28px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.10)'

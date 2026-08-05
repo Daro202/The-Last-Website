@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { MOCK_ENTRIES } from '@/data/mock-data';
 import { Link } from 'wouter';
 import { useWorldStore, getWorldState } from '@/store/world';
 import type { ObjectState } from '@/store/world';
+import { staggerContainer, staggerChild, VIEWPORT_ONCE } from '@/lib/animations';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -101,7 +103,7 @@ export default function Home() {
 
   const [cFontSize, setCFontSize] = useState(() => {
     const { objects: objs } = getWorldState();
-    return objs['hero-c'].fontMeta?.size ?? '60px';
+    return objs['hero-c'].fontMeta?.size ?? '72px';
   });
 
   // Refs for "C" physics — kept out of state to avoid re-renders mid-animation
@@ -380,22 +382,79 @@ export default function Home() {
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="animate-in fade-in duration-1000" data-testid="page-home">
+    <div data-testid="page-home">
 
-      {/* Featured Entry */}
-      <section className="mb-24 md:mb-40" data-testid="featured-entry">
-        <div className="max-w-3xl">
-          <p
-            className="font-sans text-xs tracking-widest uppercase mb-6"
-            style={{ color: 'hsl(var(--muted-foreground))' }}
+      {/* ── Featured Entry ─────────────────────────────────────────────────── */}
+      <section
+        className="mb-28 md:mb-44"
+        data-testid="featured-entry"
+        style={{ position: 'relative' }}
+      >
+        {/* Atmospheric watermark — ghost echo of the title behind the hero */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: '-2rem',
+            left: '-1.5rem',
+            right: 0,
+            overflow: 'hidden',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            zIndex: 0,
+          }}
+        >
+          <span
+            style={{
+              display: 'block',
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: 'clamp(8rem, 23vw, 30rem)',
+              fontWeight: 400,
+              lineHeight: 0.82,
+              color: 'hsl(var(--foreground))',
+              opacity: 0.026,
+              letterSpacing: '-0.04em',
+              whiteSpace: 'nowrap',
+              fontFeatureSettings: '"liga" 1, "kern" 1',
+            }}
+          >
+            Cartography
+          </span>
+        </div>
+
+        {/* Content — sits above watermark */}
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="font-sans uppercase mb-7"
+            style={{
+              fontSize: '0.65rem',
+              letterSpacing: '0.22em',
+              color: 'hsl(var(--muted-foreground))',
+            }}
             data-testid="featured-date"
           >
             {featuredEntry.date} &mdash; Featured
-          </p>
+          </motion.p>
+
           <Link href="/archive" className="group block">
-            <h2
-              className="text-4xl md:text-6xl leading-[1.1] mb-8"
-              style={{ color: 'hsl(var(--foreground))' }}
+            <motion.h2
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                fontFamily: '"Cormorant Garamond", Georgia, serif',
+                fontSize: 'clamp(2.6rem, 5.5vw, 7rem)',
+                fontWeight: 400,
+                lineHeight: 1.04,
+                letterSpacing: '-0.025em',
+                color: 'hsl(var(--foreground))',
+                marginBottom: '2rem',
+                fontFeatureSettings: '"liga" 1, "kern" 1',
+                fontOpticalSizing: 'auto',
+              }}
               data-testid="featured-title"
             >
               {/*
@@ -418,116 +477,282 @@ export default function Home() {
                 C
               </span>
               artography of Silence
-            </h2>
+            </motion.h2>
           </Link>
-          <p
+
+          <motion.p
             ref={excerptRef}
-            className="text-lg md:text-xl leading-relaxed font-serif mb-8"
-            style={{ color: 'hsl(var(--foreground) / 0.8)' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.9, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: 'clamp(1.05rem, 1.6vw, 1.3rem)',
+              lineHeight: 1.72,
+              color: 'hsl(var(--foreground) / 0.76)',
+              marginBottom: '2rem',
+              maxWidth: '38rem',
+            }}
             data-testid="featured-excerpt"
           >
             {featuredEntry.excerpt}
-          </p>
-          <div
-            className="flex items-center gap-4 text-sm font-sans"
-            style={{ color: 'hsl(var(--muted-foreground))' }}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '1rem',
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.75rem',
+              color: 'hsl(var(--muted-foreground))',
+            }}
             data-testid="featured-author"
           >
-            <span className="w-8 h-[1px]" style={{ backgroundColor: 'hsl(var(--border))' }} />
+            <span
+              style={{
+                width: '2rem',
+                height: '1px',
+                backgroundColor: 'hsl(var(--border))',
+                display: 'inline-block',
+              }}
+            />
             {featuredEntry.author}
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Grid of recent entries */}
+      {/* ── Selected Records ───────────────────────────────────────────────── */}
       <section data-testid="recent-entries">
-        <div
-          className="flex items-baseline justify-between mb-12 pb-4"
-          style={{ borderBottom: '1px solid hsl(var(--border) / 0.4)' }}
+
+        {/* Section header */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={VIEWPORT_ONCE}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            borderBottom: '1px solid hsl(var(--border) / 0.35)',
+            paddingBottom: '1rem',
+            marginBottom: '3rem',
+          }}
         >
-          <h3
-            className="font-sans text-sm tracking-widest uppercase"
-            style={{ color: 'hsl(var(--foreground) / 0.6)' }}
+          <span
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.625rem',
+              letterSpacing: '0.22em',
+              textTransform: 'uppercase',
+              color: 'hsl(var(--foreground) / 0.5)',
+            }}
           >
             Selected Records
-          </h3>
+          </span>
           <Link
             href="/archive"
-            className="font-sans text-xs tracking-widest uppercase transition-colors"
-            style={{ color: 'hsl(var(--accent))' }}
+            style={{
+              fontFamily: 'var(--app-font-sans)',
+              fontSize: '0.625rem',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'hsl(var(--accent))',
+              textDecoration: 'none',
+            }}
             data-testid="link-view-archive"
           >
             View Complete Archive
           </Link>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
-          {recentEntries.map((entry, index) => (
-            <article key={entry.id} className="group" data-testid={`recent-entry-${entry.id}`}>
+        {/* Asymmetric editorial grid:
+            Left — large primary entry with archival image (the mechanics live here)
+            Right — two smaller entries stacked, separated by a vertical rule */}
+        <div
+          className="grid grid-cols-1 md:grid-cols-[5fr_4fr] items-start"
+          style={{ gap: 'clamp(2.5rem, 5vw, 4rem)' }}
+        >
 
-              {/* Archival image — first card only */}
-              {index === 0 && (
-                <div className="relative mb-6">
-                  <div
-                    ref={imageRef}
-                    style={{
-                      height: '112px',
-                      opacity: imageOriginalVisible ? 1 : 0,
-                      transition: 'none',
-                    }}
-                    data-testid="archival-image-slot"
-                  >
-                    <ArchivalImageContent />
-                  </div>
-
-                  {showNote && (
-                    <p
-                      className="mt-3 font-sans uppercase"
-                      style={{
-                        fontSize: '10px',
-                        letterSpacing: '0.18em',
-                        color: 'hsl(var(--muted-foreground) / 0.55)',
-                        animation: 'tlw-note-in 1.2s ease-out forwards',
-                      }}
-                      data-testid="archival-note"
-                    >
-                      Last modified: 17 years ago.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <p
-                className="font-sans text-xs tracking-wider mb-4 pl-3"
+          {/* ── Large left entry ─────────────────────────────────────────── */}
+          <motion.article
+            key={recentEntries[0].id}
+            data-testid={`recent-entry-${recentEntries[0].id}`}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="group"
+          >
+            {/* Archival image — mechanics preserved exactly */}
+            <div className="relative mb-7">
+              <div
+                ref={imageRef}
                 style={{
-                  color: 'hsl(var(--muted-foreground))',
-                  borderLeft: '1px solid hsl(var(--accent) / 0.3)',
+                  height: '148px',
+                  opacity: imageOriginalVisible ? 1 : 0,
+                  transition: 'none',
                 }}
+                data-testid="archival-image-slot"
               >
-                {entry.date}
-              </p>
-              <Link href="/archive" className="block">
-                <h4
-                  className="text-2xl font-serif mb-4 transition-colors duration-500 line-clamp-2"
-                  style={{ color: 'hsl(var(--foreground))' }}
+                <ArchivalImageContent />
+              </div>
+
+              {showNote && (
+                <p
+                  className="mt-3 font-sans uppercase"
+                  style={{
+                    fontSize: '10px',
+                    letterSpacing: '0.18em',
+                    color: 'hsl(var(--muted-foreground) / 0.55)',
+                    animation: 'tlw-note-in 1.2s ease-out forwards',
+                  }}
+                  data-testid="archival-note"
                 >
-                  {entry.title}
-                </h4>
-              </Link>
-              <p
-                className="text-base font-serif leading-relaxed mb-6 line-clamp-3"
-                style={{ color: 'hsl(var(--foreground) / 0.7)' }}
+                  Last modified: 17 years ago.
+                </p>
+              )}
+            </div>
+
+            <p
+              className="font-sans uppercase mb-4 pl-3"
+              style={{
+                fontSize: '0.65rem',
+                letterSpacing: '0.14em',
+                color: 'hsl(var(--muted-foreground))',
+                borderLeft: '1px solid hsl(var(--accent) / 0.35)',
+              }}
+            >
+              {recentEntries[0].date}
+            </p>
+            <Link href="/archive" className="block">
+              <h4
+                style={{
+                  fontFamily: '"Cormorant Garamond", Georgia, serif',
+                  fontSize: 'clamp(1.4rem, 2.2vw, 1.85rem)',
+                  fontWeight: 400,
+                  lineHeight: 1.2,
+                  letterSpacing: '-0.01em',
+                  color: 'hsl(var(--foreground))',
+                  marginBottom: '1rem',
+                  transition: 'color 450ms ease',
+                  fontFeatureSettings: '"liga" 1, "kern" 1',
+                  textWrap: 'balance',
+                }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'hsl(var(--accent))')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'hsl(var(--foreground))')}
               >
-                {entry.excerpt}
-              </p>
-              <p
-                className="text-xs font-sans uppercase tracking-widest"
-                style={{ color: 'hsl(var(--muted-foreground))' }}
+                {recentEntries[0].title}
+              </h4>
+            </Link>
+            <p
+              style={{
+                fontFamily: '"Cormorant Garamond", Georgia, serif',
+                fontSize: '1.05rem',
+                lineHeight: 1.72,
+                color: 'hsl(var(--foreground) / 0.68)',
+                marginBottom: '1.25rem',
+              }}
+              className="line-clamp-4"
+            >
+              {recentEntries[0].excerpt}
+            </p>
+            <p
+              style={{
+                fontFamily: 'var(--app-font-sans)',
+                fontSize: '0.65rem',
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'hsl(var(--muted-foreground))',
+              }}
+            >
+              By {recentEntries[0].author}
+            </p>
+          </motion.article>
+
+          {/* ── Right column — two stacked smaller entries ────────────────── */}
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            variants={staggerContainer}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2.75rem',
+              paddingLeft: 'clamp(0px, 3vw, 2.5rem)',
+              borderLeft: '1px solid hsl(var(--border) / 0.25)',
+            }}
+            className="md:pl-10"
+          >
+            {recentEntries.slice(1).map((entry) => (
+              <motion.article
+                key={entry.id}
+                data-testid={`recent-entry-${entry.id}`}
+                variants={staggerChild}
+                className="group"
               >
-                By {entry.author}
-              </p>
-            </article>
-          ))}
+                <p
+                  className="font-sans uppercase mb-3 pl-3"
+                  style={{
+                    fontSize: '0.6rem',
+                    letterSpacing: '0.14em',
+                    color: 'hsl(var(--muted-foreground))',
+                    borderLeft: '1px solid hsl(var(--accent) / 0.3)',
+                  }}
+                >
+                  {entry.date}
+                </p>
+                <Link href="/archive" className="block">
+                  <h4
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontSize: 'clamp(1.2rem, 1.8vw, 1.5rem)',
+                      fontWeight: 400,
+                      lineHeight: 1.25,
+                      letterSpacing: '-0.01em',
+                      color: 'hsl(var(--foreground))',
+                      marginBottom: '0.75rem',
+                      transition: 'color 450ms ease',
+                      fontFeatureSettings: '"liga" 1, "kern" 1',
+                      textWrap: 'balance',
+                    }}
+                    onMouseEnter={e => (e.currentTarget.style.color = 'hsl(var(--accent))')}
+                    onMouseLeave={e => (e.currentTarget.style.color = 'hsl(var(--foreground))')}
+                  >
+                    {entry.title}
+                  </h4>
+                </Link>
+                <p
+                  style={{
+                    fontFamily: '"Cormorant Garamond", Georgia, serif',
+                    fontSize: '0.95rem',
+                    lineHeight: 1.72,
+                    color: 'hsl(var(--foreground) / 0.65)',
+                    marginBottom: '1rem',
+                  }}
+                  className="line-clamp-3"
+                >
+                  {entry.excerpt}
+                </p>
+                <p
+                  style={{
+                    fontFamily: 'var(--app-font-sans)',
+                    fontSize: '0.6rem',
+                    letterSpacing: '0.16em',
+                    textTransform: 'uppercase',
+                    color: 'hsl(var(--muted-foreground))',
+                  }}
+                >
+                  By {entry.author}
+                </p>
+              </motion.article>
+            ))}
+          </motion.div>
         </div>
       </section>
 
@@ -571,7 +796,7 @@ export default function Home() {
             // Drop shadow gives physical presence when resting
             textShadow:
               cPhase === 'landed' || cPhase === 'dragging'
-                ? '0 3px 10px rgba(0,0,0,0.13), 0 1px 3px rgba(0,0,0,0.08)'
+                ? '0 4px 14px rgba(0,0,0,0.16), 0 1px 4px rgba(0,0,0,0.10)'
                 : 'none',
           }}
         >
