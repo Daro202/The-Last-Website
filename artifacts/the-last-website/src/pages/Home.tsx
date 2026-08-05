@@ -57,8 +57,8 @@ export default function Home() {
   const featuredEntry = MOCK_ENTRIES[0];
   const recentEntries = MOCK_ENTRIES.slice(1, 4);
 
-  // --- Glitch state ---
-  const [glitchActive, setGlitchActive] = useState(false);
+  // --- Letter tilt state (permanent after 6s) ---
+  const [letterTilted, setLetterTilted] = useState(false);
 
   // --- Image fall state ---
   const [imagePhase, setImagePhase] = useState<ImagePhase>('normal');
@@ -104,10 +104,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // 6 seconds: single letter glitch — barely perceptible
+    // 6 seconds: permanently tilt the "C" in Cartography
     const glitchTimer = setTimeout(() => {
-      setGlitchActive(true);
-      setTimeout(() => setGlitchActive(false), 130);
+      setLetterTilted(true);
     }, 6000);
 
     // 9 seconds: the image detaches
@@ -196,7 +195,9 @@ export default function Home() {
               <span
                 style={{
                   display: 'inline-block',
-                  animation: glitchActive ? 'tlw-glitch-rotate 160ms ease-in-out forwards' : 'none',
+                  transformOrigin: 'center bottom',
+                  transform: letterTilted ? 'rotate(75deg)' : 'rotate(0deg)',
+                  transition: 'transform 300ms ease-out',
                 }}
               >
                 C
