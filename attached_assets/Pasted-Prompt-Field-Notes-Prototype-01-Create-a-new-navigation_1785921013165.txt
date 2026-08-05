@@ -1,0 +1,63 @@
+Prompt – Field Notes (Prototype 01)
+
+Create a new navigation page called Field Notes.
+
+The page should feel like a collection of personal field observations rather than an official archive.
+
+Use the same premium editorial design language as the rest of the website.
+
+Include three large archival-style illustrations arranged with generous spacing.
+
+Examples:
+
+Empty office at dusk
+Quiet city street
+Old bus at a stop
+
+Keep the illustrations slightly stylized, similar to high-quality graphic novel or concept art, while remaining elegant and restrained.
+
+Prototype interaction
+
+This page exists only to test one new mechanic.
+
+After approximately 10 seconds, the first illustration should begin to detach naturally from the paper, as if the adhesive holding an old printed photograph has started to fail.
+
+The movement should be slow and organic.
+
+The image should rotate only slightly and slide downward before settling a short distance below its original frame.
+
+It should not fall completely off the page.
+
+After landing, the image remains visible and becomes draggable.
+
+The user can drag it back toward its original position.
+
+When released inside a forgiving snap area, it should gently magnetically snap back into place.
+
+Hidden layer
+
+While the image is detached, reveal a very small hidden layer underneath.
+
+Do not reveal text.
+
+Instead, reveal only three or four mysterious symbols that do not resemble any known alphabet.
+
+They should feel like fragments of an unknown encoding or protocol rather than an alien language.
+
+The symbols must be subtle, monochrome, and partially obscured, as though they were never meant to be exposed.
+
+They should disappear again once the photograph is restored.
+
+Important
+
+This is only a proof of concept for:
+
+layered content
+image detachment
+drag restoration
+hidden information beneath physical objects
+
+Do not explain anything.
+Do not reveal story fragments.
+Do not add tutorials, hints, highlights, or UI prompts.
+The player should discover the interaction naturally.

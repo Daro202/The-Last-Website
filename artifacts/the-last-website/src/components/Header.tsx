@@ -7,6 +7,7 @@ export function Header() {
   const navItems = [
     { href: '/', label: 'Journal' },
     { href: '/archive', label: 'Archive' },
+    { href: '/field-notes', label: 'Field Notes' },
     { href: '/correspondence', label: 'Correspondence' },
     { href: '/about', label: 'About' },
   ];
