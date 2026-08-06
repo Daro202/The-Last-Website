@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { MOCK_ENTRIES } from '@/data/mock-data';
 import { Link } from 'wouter';
 import { useWorldStore, getWorldState } from '@/store/world';
 import type { ObjectState } from '@/store/world';
 import { staggerContainer, staggerChild, VIEWPORT_ONCE } from '@/lib/animations';
+import TitleShatter from '@/components/TitleShatter';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -121,6 +123,35 @@ export default function Home() {
     setCPos(pos);
   }, []);
 
+  // ── Opening devastation: global shudder + letter buckle ─────────────────────
+  const heroHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [buckle, setBuckle] = useState(false);
+  // The big opening hit: the whole title disintegrates into embers.
+  const [shatter, setShatter] = useState(false);
+  // While the shatter runs, the real heading is hidden so the particles read as
+  // the actual title blowing apart (not a duplicate). It reappears — damaged,
+  // C already fallen — when the shatter fades.
+  const [heroHidden, setHeroHidden] = useState(false);
+
+  // Short, violent screen-shake via the Web Animations API (no library, no CSS
+  // keyframes needed). Runs on the heading only — the falling "C" is portaled to
+  // <body>, so this transform never touches its coordinate space.
+  const triggerShudder = useCallback(() => {
+    const el = heroHeadingRef.current;
+    if (!el) return;
+    el.animate(
+      [
+        { transform: 'translate(0,0)' },
+        { transform: 'translate(-6px, 3px) skewX(-1.2deg)' },
+        { transform: 'translate(5px, -4px) skewX(1deg)' },
+        { transform: 'translate(-3px, 2px)' },
+        { transform: 'translate(4px, -1px)' },
+        { transform: 'translate(0,0)' },
+      ],
+      { duration: 320, easing: 'cubic-bezier(.36,.07,.19,.97)' },
+    );
+  }, []);
+
   // ── Image fall state (unchanged) ────────────────────────────────────────────
 
   const [imagePhase, setImagePhase] = useState<ImagePhase>('normal');
@@ -172,10 +203,12 @@ export default function Home() {
     // Persist font metadata immediately so re-mounts render at the right size
     getWorldState().updateObject('hero-c', { fontMeta: { size: capturedSize } });
 
-    const startX  = originRect.left;
-    const startY  = originRect.top;
+    // Store in DOCUMENT space (add scroll offset) so the resting "C" scrolls
+    // with the page instead of sticking to the viewport.
+    const startX  = originRect.left + window.scrollX;
+    const startY  = originRect.top  + window.scrollY;
     // Bottom of the "C" touches the top of the paragraph, +8 px overlap for weight
-    const targetY = excerptRect.top - originRect.height + 8;
+    const targetY = excerptRect.top + window.scrollY - originRect.height + 8;
 
     cOriginPos.current = { x: startX, y: startY };
     setTrackedCPos({ x: startX, y: startY });
@@ -230,13 +263,22 @@ export default function Home() {
     const hc = objs['hero-c'];
 
     if (hc.state === 'stable' && !completedEvents.includes('hero-c-tilt')) {
-      // Fresh session — full sequence
+      // Fresh session — fast, dense collapse in the first ~3.5s.
+      // 1) global shudder almost immediately ("something is wrong")
+      timers.push(setTimeout(() => triggerShudder(), 700));
+      // 2) heading letters buckle in a stagger (cascade, not a single fall)
+      timers.push(setTimeout(() => setBuckle(true), 1300));
+      // 3) THE BIG HIT — the whole title disintegrates into embers
+      timers.push(setTimeout(() => { setHeroHidden(true); setShatter(true); }, 1350));
+      // 3) the "C" tilts, then detaches
       timers.push(setTimeout(() => {
         const { updateObject: uo, completeEvent: ce } = getWorldState();
         uo('hero-c', { state: 'tilted', integrity: 85 });
         ce('hero-c-tilt');
-      }, 6000));
-      timers.push(setTimeout(() => startCFall(), 6500));
+      }, 1500));
+      timers.push(setTimeout(() => startCFall(), 1900));
+      // 4) second shudder as the structure gives way
+      timers.push(setTimeout(() => triggerShudder(), 2600));
 
     } else if (hc.state === 'tilted') {
       // Returned to Home between tilt and fall — skip the 6s wait
@@ -258,7 +300,7 @@ export default function Home() {
       getWorldState().updateObject('hero-c', { state: 'weakening' });
     }
 
-    // Image fall sequence (9 s from mount — unchanged behaviour)
+    // Image fall — pulled forward to ~3.2s so it lands inside the opening cascade
     timers.push(setTimeout(() => {
       if (!imageRef.current) return;
       const rect = imageRef.current.getBoundingClientRect();
@@ -266,7 +308,7 @@ export default function Home() {
       setFallingY(0);
       setImagePhase('falling');
       requestAnimationFrame(() => startGravity());
-    }, 9000));
+    }, 3200));
 
     return () => {
       timers.forEach(clearTimeout);
@@ -312,8 +354,8 @@ export default function Home() {
     if (cPhaseRef.current !== 'landed') return;
     e.preventDefault();
     dragOffset.current = {
-      x: e.clientX - cPosRef.current.x,
-      y: e.clientY - cPosRef.current.y,
+      x: e.clientX + window.scrollX - cPosRef.current.x,
+      y: e.clientY + window.scrollY - cPosRef.current.y,
     };
     cPhaseRef.current = 'dragging';
     setCPhase('dragging');
@@ -323,8 +365,8 @@ export default function Home() {
   const handleCPointerMove = useCallback((e: React.PointerEvent<HTMLSpanElement>) => {
     if (cPhaseRef.current !== 'dragging') return;
     setTrackedCPos({
-      x: e.clientX - dragOffset.current.x,
-      y: e.clientY - dragOffset.current.y,
+      x: e.clientX + window.scrollX - dragOffset.current.x,
+      y: e.clientY + window.scrollY - dragOffset.current.y,
     });
   }, [setTrackedCPos]);
 
@@ -441,6 +483,7 @@ export default function Home() {
 
           <Link href="/archive" className="group block">
             <motion.h2
+              ref={heroHeadingRef}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 1, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
@@ -454,6 +497,17 @@ export default function Home() {
                 marginBottom: '2rem',
                 fontFeatureSettings: '"liga" 1, "kern" 1',
                 fontOpticalSizing: 'auto',
+                // The heading buckles as the structure fails — a slump + skew that
+                // reads as collapse, not a neat tilt.
+                transform: buckle
+                  ? 'rotate(-1.6deg) skewY(1.5deg) translateY(7px)'
+                  : 'none',
+                transformOrigin: 'left center',
+                filter: buckle ? 'blur(0.35px)' : 'none',
+                visibility: heroHidden ? 'hidden' : 'visible',
+                transition:
+                  'transform 560ms cubic-bezier(0.34, 1.4, 0.64, 1), filter 560ms ease',
+                willChange: 'transform',
               }}
               data-testid="featured-title"
             >
@@ -756,8 +810,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Detached "C" clone — fixed, airborne / resting / draggable ─────── */}
-      {cIsFlying && (
+      {/* ── Opening devastation: whole title disintegrates into embers ─────── */}
+      <TitleShatter trigger={shatter} onDone={() => setHeroHidden(false)} />
+
+      {/* ── Detached "C" clone — portaled to <body>, absolute in DOCUMENT space
+             so it scrolls with the page instead of sticking to the viewport ── */}
+      {cIsFlying && createPortal(
         <span
           onPointerDown={handleCPointerDown}
           onPointerMove={handleCPointerMove}
@@ -765,7 +823,7 @@ export default function Home() {
           onPointerCancel={handleCPointerUp}
           onTransitionEnd={handleSnapComplete}
           style={{
-            position:      'fixed',
+            position:      'absolute',
             left:           cPos.x,
             top:            cPos.y,
             fontFamily:    '"Cormorant Garamond", Georgia, serif',
@@ -801,7 +859,8 @@ export default function Home() {
           }}
         >
           C
-        </span>
+        </span>,
+        document.body,
       )}
 
       {/* ── Falling archival image clone (unchanged) ───────────────────────── */}
